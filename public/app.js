@@ -90,7 +90,7 @@ function coverArt(seed, size = "") {
 }
 const coverHtml = (song, size, extra = "") =>
   song.illustration?.url
-    ? `<div class="cover ${size} pic" ${extra}><img class="art" src="${esc(song.illustration.url)}" alt="" loading="lazy" decoding="async" /></div>` // capa com a imagem do tema
+    ? `<div class="cover ${size} pic" ${extra}>${coverArt(song.cover ?? 1)}<img class="art" src="${esc(song.illustration.url)}" alt="" loading="lazy" decoding="async" /></div>` // capa com a imagem do tema
     : `<div class="cover ${size}" ${extra}>${coverArt(song.cover ?? 1)}<span>${esc(initials(song.title))}</span></div>`;
 // imagem de capa de uma música (a ilustrada, se houver) — para mosaicos e fundos
 const coverImg = (s) => (s.illustration?.url ? `<img class="art" src="${esc(s.illustration.url)}" alt="" loading="lazy" />` : coverArt(s.cover ?? 1));
@@ -1170,6 +1170,7 @@ function renderLibrary() {
   if (lyr) return renderLyricsLib();
   if (alb) return (renderAlbums(), loadAlbums().then(() => state.libMode === "albums" && renderAlbums()));
   const box = $("#library");
+  libStats();
   const q = state.filter.toLowerCase();
   const sorters = {
     new: (a, b) => b.createdAt.localeCompare(a.createdAt),
@@ -1192,9 +1193,72 @@ function renderLibrary() {
     return;
   }
   if (!list.length) return (box.innerHTML = `<div class="empty"><h3>Nada encontrado</h3><p>Tente outro filtro ou busca.</p></div>`);
-  box.innerHTML = list.map(cardHtml).join("");
+  // destaque: a música mais nova (só na visão completa, sem busca nem filtro)
+  const plain = !q && !fm && !fs && state.libFilter === "all" && state.sort === "new";
+  const feat = plain ? list[0] : null;
+  const rest = feat ? list.slice(1) : list;
+  // prateleiras: por data (recentes/antigas) ou por momento da Missa
+  const shelves = [];
+  const shelfOf = (s) => {
+    if (state.sort === "mass") return s.options?.mode === "catolica" ? s.options?.moment || "Outros cantos" : "Músicas livres";
+    if (state.sort !== "new" && state.sort !== "old") return "";
+    const days = (Date.now() - new Date(s.createdAt).getTime()) / 864e5;
+    return days < 1 ? "Hoje" : days < 7 ? "Esta semana" : days < 31 ? "Este mês" : "Mais antigas";
+  };
+  for (const s of rest) {
+    const k = shelfOf(s);
+    if (!shelves.length || shelves.at(-1).k !== k) shelves.push({ k, items: [] });
+    shelves.at(-1).items.push(s);
+  }
+  box.innerHTML =
+    (feat ? featureHtml(feat) : "") +
+    shelves.map((sh) => (sh.k ? `<h3 class="shelf-title"><span>${esc(sh.k)}</span><em>${sh.items.length}</em></h3>` : "") + sh.items.map(cardHtml).join("")).join("");
   bindCards(box);
+  const f = $(".lib-feature", box);
+  if (f) {
+    f.onclick = (ev) => {
+      if (ev.target.closest("[data-play]")) state.current?.id === feat.id ? togglePlay() : play(feat);
+      else openSong(feat);
+    };
+  }
 }
+// cartão grande da música em destaque (capa desfocada no fundo)
+function featureHtml(s) {
+  const o = s.options || {};
+  const when = new Date(s.createdAt).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
+  return `<section class="lib-feature" data-id="${s.id}">
+      <div class="lf-bg">${coverImg(s)}</div>
+      ${coverHtml(s, "lg")}
+      <div class="lf-info">
+        <span class="eyebrow">✦ Mais recente · ${esc(when)}</span>
+        <h2>${esc(s.title)}</h2>
+        <p>${esc([o.mode === "catolica" ? o.moment : "", s.genre, s.voice, fmt(s.duration || 0)].filter(Boolean).join(" · "))}</p>
+        <div class="lf-act">
+          <button class="btn primary" data-play>${PLAY_SVG}<span>Tocar</span></button>
+          <button class="btn ghost">Abrir a música</button>
+        </div>
+      </div>
+    </section>`;
+}
+// números da coleção, no alto da biblioteca
+function libStats() {
+  const el = $("#lib-stats");
+  if (!el) return;
+  const n = state.songs.length, secs = state.songs.reduce((a, s) => a + (s.duration || 0), 0);
+  const lit = state.songs.filter((s) => s.options?.mode === "catolica").length, fav = state.songs.filter((s) => s.favorite).length;
+  el.innerHTML = n
+    ? [`<b>${n}</b> música${n > 1 ? "s" : ""}`, `<b>${fmtLong(secs)}</b> de música`, `<b>${lit}</b> litúrgica${lit === 1 ? "" : "s"}`, fav && `<b>${fav}</b> favorita${fav > 1 ? "s" : ""}`].filter(Boolean).join("<i>·</i>")
+    : "";
+}
+// grade (capas grandes) ou lista (mais músicas na tela); fica guardado no aparelho
+function setLibView(v) {
+  v = v === "list" ? "list" : "grid";
+  localStorage.setItem("acaia.libView", v);
+  $("#library").classList.toggle("as-list", v === "list");
+  $$("#lib-view button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+}
+$$("#lib-view button").forEach((b) => (b.onclick = () => setLibView(b.dataset.v)));
+setLibView(localStorage.getItem("acaia.libView"));
 function cardHtml(s) {
   const playingId = !audio.paused && state.current?.id;
   return `<article class="card${s.id === playingId ? " playing" : ""}" data-id="${s.id}">
@@ -1203,8 +1267,9 @@ function cardHtml(s) {
         ${s.options?.mode === "catolica" ? `<span class="liturgy-badge">${esc(s.options.moment)}</span>` : ""}
         <button class="heart${s.favorite ? " on" : ""}" data-fav aria-label="Favoritar">${s.favorite ? "♥" : "♡"}</button>
         <button class="fab" data-play aria-label="Tocar">${s.id === playingId ? PAUSE_SVG : PLAY_SVG}</button>
-        <strong>${esc(s.title)}</strong>
-        <small>${esc([s.genre, s.voice].filter(Boolean).join(" · "))}</small>
+        <div class="card-meta"><strong>${esc(s.title)}</strong>
+        <small>${esc([s.genre, s.voice].filter(Boolean).join(" · "))}</small></div>
+        <span class="card-when">${esc(fmt(s.duration || 0))}</span>
       </article>`;
 }
 function bindCards(box) {
@@ -4146,17 +4211,24 @@ function renderWizard() {
   $("#wizard-steps").innerHTML = "";
   steps.forEach((el, i) => {
     const li = document.createElement("li");
+    const sum = stepSummary(el.dataset.step);
     li.appendChild(
-      button(i < wzIndex ? "done" : i === wzIndex ? "on" : "", `<i>${i < wzIndex ? "✓" : i + 1}</i><span>${esc(el.dataset.step)}</span>`, () => goStep(i)),
+      button(
+        i < wzIndex ? "done" : i === wzIndex ? "on" : "",
+        `<i>${i < wzIndex ? "✓" : i + 1}</i><span>${esc(el.dataset.step)}</span>${i <= wzIndex || sum !== "—" ? `<small title="${esc(sum)}">${esc(sum)}</small>` : ""}`,
+        () => goStep(i),
+      ),
     );
     $("#wizard-steps").appendChild(li);
   });
-  $(".wizard-steps .on")?.scrollIntoView({ block: "nearest", inline: "center" });
+  // só rola o roteiro por dentro (sem mexer na página)
+  const onBtn = $(".wizard-steps .on"), ol = $("#wizard-steps");
+  if (onBtn && ol.scrollWidth > ol.clientWidth) ol.scrollLeft = onBtn.offsetLeft - ol.clientWidth / 2 + onBtn.offsetWidth / 2;
   const rows = steps
     .slice(0, wzIndex)
     .map((el, i) => `<div class="recap-row"><span>${esc(el.dataset.step)}</span><b title="${esc(stepSummary(el.dataset.step))}">${esc(stepSummary(el.dataset.step))}</b><button data-go="${i}">alterar</button></div>`);
   $("#recap").innerHTML = rows.join("");
-  $("#recap").classList.toggle("hidden", !rows.length);
+  $("#recap").classList.add("hidden"); // o resumo agora aparece em cada etapa do roteiro
   $$("#recap [data-go]").forEach((b) => (b.onclick = () => goStep(Number(b.dataset.go))));
   const last = wzIndex === steps.length - 1;
   $("#wz-back").disabled = wzIndex === 0;

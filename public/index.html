@@ -11,8 +11,9 @@
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&display=swap" />
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/theme.css" />
 </head>
 <body>
   <!-- ============ TRILHO LATERAL ============ -->
@@ -181,15 +182,18 @@
       </header>
 
       <div class="studio">
-        <!-- ======= CONSOLE (esquerda) ======= -->
-        <div class="console">
-          <!-- Etapas -->
+        <!-- ======= ROTEIRO (etapas com o resumo de cada escolha) ======= -->
+        <aside class="stepper" aria-label="Etapas da criação">
           <div class="wizard-head">
+            <span class="stepper-title">Roteiro</span>
             <div class="wizard-count"><b id="wz-num">1</b>/<span id="wz-total">8</span></div>
-            <ol class="wizard-steps" id="wizard-steps"></ol>
           </div>
           <div class="wizard-progress"><i id="wz-bar"></i></div>
+          <ol class="wizard-steps" id="wizard-steps"></ol>
           <div class="recap hidden" id="recap"></div>
+        </aside>
+        <!-- ======= CONSOLE (etapa atual) ======= -->
+        <div class="console">
 
           <div class="step-intro" id="step-intro">
             <h2 id="step-title">O que vamos criar?</h2>
@@ -464,6 +468,7 @@
         <div>
           <span class="eyebrow">Sua coleção</span>
           <h1>Biblioteca</h1>
+          <p class="lib-stats" id="lib-stats"></p>
         </div>
         <div class="lib-head-tools">
           <input id="search" type="search" placeholder="Buscar por título, momento, estilo…" />
@@ -512,6 +517,10 @@
         <div class="lib-selects">
           <select id="sf-moment" aria-label="Filtrar músicas por momento" data-filter></select>
           <select id="sf-season" aria-label="Filtrar músicas por tempo litúrgico" data-filter></select>
+        </div>
+        <div class="view-toggle" id="lib-view" role="group" aria-label="Mostrar como">
+          <button data-v="grid" title="Mostrar em grade (capas grandes)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+          <button data-v="list" title="Mostrar em lista (mais músicas na tela)"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
         </div>
         <select id="sort" aria-label="Ordenar">
           <option value="new">Mais recentes</option>
