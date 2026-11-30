@@ -111,6 +111,8 @@ export async function generateKaggle({ params, options, language, reference }, s
   // Na GPU grátis do Kaggle grava 2 versões para a pessoa escolher. No Modal (crédito por
   // minuto) fica 1: o planejador compõe uma versão de cada vez e a 2ª quase dobrava a espera.
   if (lm && server !== "modal") fields.batch_size = 2;
+  // nova gravação para melhorar a pronúncia: o planejador fica mais fiel à letra (menos improviso)
+  if (lm && params.lmTemperature) fields.lm_temperature = params.lmTemperature;
   // Se o estúdio reiniciar no meio (ex.: foi republicado), o pedido some: envia de novo
   const sendWithRetry = async (f) => {
     for (let tries = 0; ; tries++) {

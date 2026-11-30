@@ -27,16 +27,27 @@ export async function listen(audio, language = "pt") {
 
 // palavra sem acento, minúscula, só letras
 const norm = (w) => String(w).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-const tokens = (t) => String(t).split(/\s+/).map(norm).filter(Boolean);
+// formas faladas que o Whisper escreve de outro jeito (é a mesma palavra cantada)
+const SPOKEN = { pra: "para", pro: "para", ta: "esta", to: "estou", tava: "estava", ce: "voce", ces: "voces", oce: "voce", num: "nao", tamo: "estamos", vamo: "vamos" };
+const tokens = (t) => String(t).split(/[\s\-]+/).map(norm).filter(Boolean).map((w) => SPOKEN[w] || w);
+// mesma palavra com 1 letra de diferença (plural, acento perdido, "s" engolido) conta como entendida
+function same(x, y) {
+  if (x === y) return true;
+  if (x.length < 5 || y.length < 5 || Math.abs(x.length - y.length) > 1) return false;
+  let i = 0;
+  while (i < x.length && x[i] === y[i]) i++;
+  // uma troca, uma letra a mais ou a menos
+  return x.slice(i + 1) === y.slice(i + 1) || x.slice(i) === y.slice(i + 1) || x.slice(i + 1) === y.slice(i);
+}
 
 // pares (i, j) da maior sequência de palavras em comum (na ordem)
 function lcsPairs(a, b) {
   const n = a.length, m = b.length;
   const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = same(a[i], b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
   const pairs = [];
   for (let i = 0, j = 0; i < n && j < m; ) {
-    if (a[i] === b[j]) pairs.push([i++, j++]);
+    if (same(a[i], b[j])) pairs.push([i++, j++]);
     else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
     else j++;
   }

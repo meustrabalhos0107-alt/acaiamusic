@@ -8,7 +8,7 @@ import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Client, handle_file } from "@gradio/client";
 import { LANG_NAMES, SUNG_LANGS, translateLyrics } from "./lyrics.js";
-import { ARRANGEMENTS, OFFICIAL_TEXTS, LyricsError, buildTags, cleanOptions, cleanPlan, generateChords, ideaMusicTags, illustrationPrompt, refineLyrics, sanitizeChords, splitIdea, writeLyrics } from "./lyrics.js";
+import { ARRANGEMENTS, OFFICIAL_TEXTS, LyricsError, buildTags, cleanOptions, cleanPlan, generateChords, ideaMusicTags, illustrationPrompt, productionProfile, refineLyrics, sanitizeChords, splitIdea, writeLyrics } from "./lyrics.js";
 import { masterOrPlain } from "./audio.js";
 import { chordSheetFromAudio, hearingUrl, illustrate, lyricScore, listen, lyricTimeline } from "./hearing.js";
 import { createRegistro, registroPage } from "./registro.js";
@@ -92,6 +92,7 @@ function rest(space, msg) {
 }
 const MIN_SECONDS = 30;
 const MAX_SECONDS = 300; // limite: 5 minutos
+const PRONUNCIATION_GOAL = 95; // % da letra que o Whisper precisa entender para a gravação ser aceita de primeira
 
 const app = express();
 app.set("trust proxy", true);
@@ -504,7 +505,10 @@ async function runJob(id, { plan, duration, language, meta, options, reference, 
   const noteParts = spec.note ? await splitIdea(spec.note).catch(() => null) : null;
   // batida do teclado (escolhida ou automática): a música é criada nesse ritmo
   const kb = pickKeyboardStyle(options);
-  const extraTags = [...ideaMusicTags(noteParts), kb.tags, ...ideaMusicTags(ideaParts)];
+  // batida escolhida pela pessoa sempre entra; a automática não entra nos gêneros de batida
+  // eletrônica própria (funk, trap…): lá ela só indica o número para tocar junto no teclado
+  const kbTags = options.keyboardStyle || !productionProfile(options) ? [kb.tags] : [];
+  const extraTags = [...ideaMusicTags(noteParts), ...kbTags, ...ideaMusicTags(ideaParts)];
   if (noteParts?.lyrics && plan?.sections?.length && options.voice !== "Instrumental") {
     try {
       plan = await refineLyrics({ plan, custom: noteParts.lyrics, options, language });
@@ -640,17 +644,35 @@ async function runJob(id, { plan, duration, language, meta, options, reference, 
     if (!raw) throw hfErr || new Error("runs limit: todos os estúdios gratuitos estão no limite agora");
     let pron = null;
     if (check && sung && hearingUrl()) {
-      const TAKES = autoCheck ? 2 : 3, GOOD = autoCheck ? 92 : 96; // automática: até 2 gravações (poupa os créditos)
+      // Meta: 95% da letra entendida. Grava de novo até chegar lá (no máximo TAKES gravações) e fica
+      // com a mais clara. Cada nova tentativa canta um pouco mais devagar e com dicção mais marcada.
+      const TAKES = autoCheck ? 4 : 5, GOOD = PRONUNCIATION_GOAL;
       let best = null;
-      for (let take = 1; take <= TAKES; take++) {
-        set({ status: "generating", message: `Conferindo a pronúncia com o Whisper (versão ${take} de até ${TAKES})…` });
-        let heard = null;
+      const hear = async (audio) => {
+        const beat = setInterval(() => softSet({}), 60000); // sinal de vida para o vigia da fila
         try {
-          const beat = setInterval(() => softSet({}), 60000); // sinal de vida para o vigia da fila
-          try {
-            heard = await listen(Array.isArray(raw) ? raw[0] : raw, language);
-          } finally {
-            clearInterval(beat);
+          return await listen(audio, language);
+        } finally {
+          clearInterval(beat);
+        }
+      };
+      for (let take = 1; take <= TAKES; take++) {
+        set({ status: "generating", message: `Conferindo a pronúncia com o Whisper (versão ${take} de até ${TAKES}, meta ${GOOD}%)…` });
+        const takes = Array.isArray(raw) ? raw : [raw];
+        let heard = null, score = -1, pick = 0;
+        try {
+          heard = await hear(takes[0]);
+          score = lyricScore(sung, heard.text);
+          // o estúdio mandou 2 versões: se a 1ª não chegou na meta, confere a 2ª também
+          if (score < GOOD && takes[1]) {
+            try {
+              const h2 = await hear(takes[1]);
+              const s2 = lyricScore(sung, h2.text);
+              console.log(`Pronúncia "${plan.title}" versão ${take}b: ${s2}%`);
+              if (s2 > score) (heard = h2), (score = s2), (pick = 1);
+            } catch (e) {
+              if (job.canceled || job.attempt !== attempt) throw e;
+            }
           }
         } catch (e) {
           if (job.canceled || job.attempt !== attempt) throw e;
@@ -658,11 +680,21 @@ async function runJob(id, { plan, duration, language, meta, options, reference, 
           if (!best) best = { raw, score: null, heard: null, take };
           break;
         }
-        const score = lyricScore(sung, heard.text);
         console.log(`Pronúncia "${plan.title}" versão ${take}: ${score}%`);
-        if (!best || score > (best.score ?? -1)) best = { raw, score, heard, take };
+        // a versão mais clara vira a principal (a outra fica como alternativa)
+        const ordered = pick ? [takes[1], takes[0]] : takes;
+        if (!best || score > (best.score ?? -1)) best = { raw: Array.isArray(raw) ? ordered : raw, score, heard, take };
         if (score >= GOOD || take === TAKES || !modalConfigured()) break;
-        set({ status: "generating", message: `Versão ${take}: ${score}% da letra entendida. Gravando outra mais clara (${take + 1} de ${TAKES})…` });
+        set({ status: "generating", message: `Versão ${take}: ${score}% da letra entendida (meta ${GOOD}%). Gravando outra mais clara (${take + 1} de ${TAKES})…` });
+        // próxima gravação: mais tempo para a mesma letra (canto menos corrido), dicção mais marcada
+        // e o planejador musical mais fiel à letra (menos improviso)
+        const worst = (best.score ?? 0) < 80;
+        params.audio_duration = Math.min(MAX_SECONDS, Math.round(params.audio_duration * (worst ? 1.15 : 1.08)));
+        if (!params.clarity) {
+          params.clarity = true;
+          params.prompt += ", lead vocal loud, dry and centered, very clear diction, every syllable fully enunciated, unhurried vocal delivery";
+        }
+        params.lmTemperature = Math.max(0.55, (params.lmTemperature || 0.85) - 0.1);
         try {
           raw = await generateKaggle({ params, options, language, reference }, set, "modal");
         } catch (e) {
@@ -746,7 +778,7 @@ async function runJob(id, { plan, duration, language, meta, options, reference, 
     };
     if (job.attempt !== attempt) throw new Error("SUPERSEDED");
     await updateSongs((songs) => (old && songs.some((x) => x.id === outId) ? songs.map((x) => (x.id === outId ? song : x)) : [song, ...songs]));
-    set({ status: "done", message: pron?.score != null ? `Pronta! Pronúncia: ${pron.score}% da letra entendida.` : "Pronta!", song });
+    set({ status: "done", message: pron?.score != null ? (pron.score >= PRONUNCIATION_GOAL ? `Pronta! Pronúncia: ${pron.score}% da letra entendida.` : `Pronta, mas a pronúncia ficou em ${pron.score}% (meta ${PRONUNCIATION_GOAL}%): use “Refazer” para tentar uma gravação mais clara.`) : "Pronta!", song });
     // 2ª versão (para comparar): masterizada em segundo plano, sem segurar a fila em "Salvando"
     if (altRaw)
       (async () => {

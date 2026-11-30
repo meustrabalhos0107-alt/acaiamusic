@@ -136,13 +136,13 @@ Princípios obrigatórios:
 9. Imagens concretas e coerentes (luz, pão, caminho, pastor), sem misturar metáforas que se contradizem.
 Responda SOMENTE com JSON válido, sem texto fora dele:
 {"title":"título curto","styles":["4 a 6 tags EM INGLÊS do som sacro: estilo, instrumentos, clima"],"references":["referências bíblicas usadas, ex.: Jo 6,35"],"notes":"1 frase sobre como cantar (quem canta o quê)","sections":[{"name":"Refrão|Estrofe 1|…","lines":["verso","verso"]}]}
-Cada verso CURTO: de 6 a 10 sílabas poéticas (no máximo uns 45 caracteres), para caber no tempo e ser cantado com clareza. Respeite o tamanho pedido: letra demais faz a música pular versos.`;
+Cada verso CURTO: de 6 a 10 sílabas poéticas (no máximo uns 45 caracteres), para caber no tempo e ser cantado com clareza. Respeite o tamanho pedido: letra demais faz a música pular versos. PRONÚNCIA (a voz é cantada por IA e conferida por um ouvinte automático): palavras comuns e fáceis de cantar; números, siglas e abreviações sempre por extenso ("dois mil", não "2000"); nada de palavras estrangeiras, emojis ou onomatopeias longas; evite amontoar palavras longas no mesmo verso.`;
 
 const SYSTEM_FREE = `Você é um compositor profissional. Escreva músicas ORIGINAIS, cantáveis, com rima, métrica consistente e um refrão marcante e repetível.
 Nunca copie letras existentes nem cite artistas reais.
 Responda SOMENTE com JSON válido, sem texto fora dele:
 {"title":"título curto e criativo","styles":["5 a 8 tags EM INGLÊS: gênero, instrumentos, clima"],"references":[],"notes":"","sections":[{"name":"Intro|Verso 1|Pré-refrão|Refrão|Verso 2|Ponte|Final","lines":["verso"]}]}
-Regras: a letra conta UMA história ou ideia central, com começo, meio e fim; o refrão resume essa ideia; cada verso é uma frase completa e ligada ao anterior; linguagem do dia a dia, ordem direta, gramática correta; imagens concretas; nada de versos soltos só para rimar (se a rima forçar a frase, troque a rima); revise para que faça sentido e soe natural; respeite o tamanho pedido; versos CURTOS de 6 a 10 sílabas (no máximo uns 50 caracteres), senão não cabem no tempo da música e versos são pulados; seções instrumentais têm "lines": [].`;
+Regras: a letra conta UMA história ou ideia central, com começo, meio e fim; o refrão resume essa ideia; cada verso é uma frase completa e ligada ao anterior; linguagem do dia a dia, ordem direta, gramática correta; imagens concretas; nada de versos soltos só para rimar (se a rima forçar a frase, troque a rima); revise para que faça sentido e soe natural; respeite o tamanho pedido; versos CURTOS de 6 a 10 sílabas (no máximo uns 50 caracteres), senão não cabem no tempo da música e versos são pulados; seções instrumentais têm "lines": []. PRONÚNCIA (a voz é cantada por IA e conferida por um ouvinte automático): palavras comuns e fáceis de cantar; números, siglas e abreviações sempre por extenso ("dois mil", não "2000"); nada de palavras estrangeiras, emojis ou onomatopeias longas; evite amontoar palavras longas no mesmo verso.`;
 
 // ---------- Utilidades ----------
 const strList = (v, n, len = 60) =>
@@ -225,7 +225,9 @@ export function buildTags(o, aiStyles = [], extra = []) {
     if (MOMENT_TAGS[o.moment]) tags.splice(1, 0, MOMENT_TAGS[o.moment]); // o momento vem logo após o estilo
     tags.push("sacred, reverent, singable melody for congregation");
   }
-  tags.push(...aiStyles.filter((s) => !/bpm|vocal|voice|key of|high quality|clear mix|polished/i.test(s)));
+  // gênero de batida eletrônica: sugestões da IA de "banda ao vivo / acústico" brigariam com ele
+  const own = productionProfile(o);
+  tags.push(...aiStyles.filter((s) => !/bpm|vocal|voice|key of|high quality|clear mix|polished/i.test(s) && !(own && /live|band|acoustic|organic|real instruments/i.test(s))));
   const seen = new Set();
   const uniq = (list) =>
     list
@@ -236,7 +238,7 @@ export function buildTags(o, aiStyles = [], extra = []) {
   // voz humana expressiva. Antes era "gravação ao vivo, analógica, com respiração", que soava antigo.
   // Sempre entra, nunca é cortado.
   const human = uniq(modernTags(o));
-  return [...uniq(tags).slice(0, 22 - human.length), ...human].join(", ");
+  return [...uniq(tags).slice(0, Math.max(10, 26 - human.length)), ...human].join(", ");
 }
 
 // estilos tradicionais (coral, gregoriano, órgão, polifonia): ficam tradicionais, só com produção limpa
@@ -349,10 +351,61 @@ export const ARRANGEMENTS = {
     tags: ["instrumental version, the vocal melody played by solo instruments (piano and cello), no singing", "meditative and prayerful, soft dynamics, for adoration and silent prayer"],
   },
 };
+// Gêneros com produção própria (batida eletrônica/urbana): "banda ao vivo, instrumentos reais"
+// deixava o funk e o trap com cara de pop rock. Cada um ganha a produção e a voz do jeito que é hoje.
+const PRODUCTION = [
+  {
+    re: /brazilian funk|baile funk|tamborz|brega funk|mandel[ãa]o|funk (carioca|melody|150|automotivo|consciente|gospel|cat[óo]lico|atual)/i,
+    tags: [
+      "2020s brazilian baile funk production with programmed drum machine and heavy punchy 808 kick",
+      "deep sub bass and crisp claps on the syncopated tamborzão 3-3-2 groove",
+      "minimal hypnotic loop with vocal chops and short synth stabs, loud modern club mix without live band",
+    ],
+    voice: "brazilian funk MC lead vocal with confident rhythmic delivery locked to the beat, clear portuguese diction with every word intelligible, dry vocal up front",
+  },
+  {
+    re: /trap|drill/i,
+    tags: ["modern trap production, rolling hi-hats, booming 808 slides, dark atmospheric synths, hard-hitting mix", "no live band, sparse arrangement leaving space for the vocal"],
+    voice: "melodic rap lead vocal, tight rhythmic flow, clear diction, every word intelligible, vocal up front",
+  },
+  {
+    re: /\brap\b|hip.?hop|boom bap/i,
+    tags: ["modern hip hop production, punchy sampled drums, deep bass, head-nodding groove", "clean mix with the rap vocal loud and centered"],
+    voice: "rap lead vocal with clear rhythmic flow, precise diction, every word intelligible, vocal up front",
+  },
+  {
+    re: /piseiro|forr[óo] eletr|tecnobrega|arrocha|pagode baiano|swingueira/i,
+    tags: ["modern brazilian northeastern dance production, bright synth keyboard lead, programmed drums and bass, danceable groove", "radio-ready 2020s mix, punchy and loud"],
+    voice: "brazilian popular lead vocal, bright and clear diction, every word intelligible, vocal up front",
+  },
+  {
+    re: /reggaeton|dembow|dancehall|afrobeats|amapiano|afro house/i,
+    tags: ["modern urban dance production, programmed percussion and deep bass, tight syncopated groove", "radio-ready 2020s mix, punchy and loud"],
+    voice: "rhythmic lead vocal locked to the groove, clear diction, every word intelligible, vocal up front",
+  },
+  {
+    re: /\bedm\b|house|techno|trance|dubstep|drum and bass|future bass|electro|synthwave|eletr[ôo]nic|electronic/i,
+    tags: ["modern electronic production, programmed drums, side-chained synths, polished club mix", "clear build-up and drop, no live band"],
+    voice: "clear expressive lead vocal, precise diction, every word intelligible, vocal up front",
+  },
+];
+export function productionProfile(o = {}) {
+  if (ARRANGEMENTS[o.arrangement]) return null;
+  const text = `${o.genre || ""} ${o.genreTags || ""}`;
+  return PRODUCTION.find((p) => p.re.test(text)) || null;
+}
+
 function modernTags(o) {
   const instrumental = o.voice === "Instrumental";
   if (ARRANGEMENTS[o.arrangement]) return [...ARRANGEMENTS[o.arrangement].tags, ...(instrumental ? [] : ["natural expressive human voice, no autotune, clear diction"])];
   const traditional = TRADITIONAL.test(String(o.genreTags || ""));
+  const prof = productionProfile(o);
+  if (prof) {
+    const t = [...prof.tags];
+    if (o.mode === "catolica") t.unshift("christian lyrics, clean and uplifting message");
+    if (!instrumental) t.push(prof.voice);
+    return t;
+  }
   const t = traditional
     ? ["clean modern recording, clear and balanced mix", "beautiful memorable melody, natural dynamics"]
     : [
@@ -505,6 +558,22 @@ function sizeGuide(duration) {
           : "longa: refrão + 4 estrofes de 4 versos, refrão entre elas e no final";
 }
 
+// Como a letra de cada gênero é escrita hoje (métrica, rima, refrão, linguagem)
+const GENRE_LYRICS = [
+  [/brazilian funk|baile funk|tamborz|brega funk|mandel[ãa]o|funk (carioca|melody|150|automotivo|consciente|gospel|cat[óo]lico|atual)/i, "FUNK BRASILEIRO ATUAL: versos curtos e percussivos (4 a 8 sílabas) que caem certinho na batida, rima no fim de cada verso (de preferência a mesma rima em pares), refrão-chiclete de 2 a 4 frases curtas repetido, com uma frase de chamada que o público responde; linguagem do funk de hoje, leve e criativa, SEM palavrão, sem conteúdo sexual explícito, sem violência ou drogas; nomeie as seções 'Intro', 'Verso 1', 'Refrão', 'Verso 2', 'Ponte', 'Refrão'."],
+  [/trap|drill|rap|hip.?hop|boom bap/i, "RAP/TRAP: versos com flow (8 a 12 sílabas), rimas no fim e rimas internas, punchlines claras; refrão melódico e curto, repetível; linguagem atual sem palavrão."],
+  [/sertanej|arrocha|pagonejo|agronejo/i, "SERTANEJO ATUAL: história de amor/saudade do dia a dia, refrão grande e fácil de cantar junto (sofrência ou alegria), versos de 7 a 9 sílabas com rima, linguagem coloquial."],
+  [/pagode|samba/i, "PAGODE/SAMBA: versos com balanço sincopado (7 a 9 sílabas), refrão para a roda cantar junto, linguagem coloquial e afetuosa."],
+  [/piseiro|forr[óo]|xote|bai[ãa]o|tecnobrega|brega/i, "FORRÓ/PISEIRO: versos simples e dançantes (6 a 8 sílabas), refrão repetitivo e animado, linguagem nordestina/popular sem exagero."],
+  [/reggaeton|dembow/i, "REGGAETON: versos curtos e rítmicos, refrão repetitivo e dançante."],
+];
+function genreGuide(o) {
+  const text = `${o.genre || ""} ${o.genreTags || ""}`;
+  const g = GENRE_LYRICS.find(([re]) => re.test(text));
+  return g ? `
+- Jeito do gênero: ${g[1]}` : "";
+}
+
 export async function writeLyrics({ idea, language, duration, options: o }) {
   const instrumental = o.voice === "Instrumental";
 
@@ -533,7 +602,7 @@ ${o.reading ? `- LEITURA BASE (inspire-se nela de perto):\n"""${o.reading}"""\n`
 - Estilo musical: ${o.genre}; clima: ${o.moods.join(", ") || "orante"}; andamento: ${o.bpm ? o.bpm + " BPM" : "adequado ao momento"}
 - Quem canta: ${instrumental ? "ninguém (instrumental, lines vazio)" : [o.voice, ...o.voiceStyles].join(", ")}
 - Idioma: ${LANG_NAMES[language] || language}
-- Tamanho: ${sizeGuide(duration)} (cerca de ${duration} segundos)`;
+- Tamanho: ${sizeGuide(duration)} (cerca de ${duration} segundos)${genreGuide(o)}`;
   } else {
     system = SYSTEM_FREE;
     user = `Crie uma música:
@@ -544,7 +613,7 @@ ${o.reading ? `- LEITURA BASE (inspire-se nela de perto):\n"""${o.reading}"""\n`
 - Instrumentos: ${o.instruments.join(", ") || "típicos do gênero"}
 - Voz: ${instrumental ? "nenhuma (instrumental, lines vazio)" : [o.voice, ...o.voiceStyles].join(", ")}
 ${o.voice === "Dueto" ? "- Dueto: alterne partes entre as duas vozes e faça o refrão juntos.\n" : ""}- Idioma: ${LANG_NAMES[language] || language}
-- Tamanho: ${sizeGuide(duration).replace("estrofe", "verso")}, para cerca de ${duration} segundos`;
+- Tamanho: ${sizeGuide(duration).replace("estrofe", "verso")}, para cerca de ${duration} segundos${genreGuide(o)}`;
   }
 
   let plan = cleanPlan(await callLLM(system, user), instrumental);

@@ -139,6 +139,8 @@ const GENRES = {
     ["Forró Católico", "forró pé de serra, christian devotional, accordion, zabumba, triangle", 115],
     ["Samba Católico", "samba, christian devotional, cavaquinho, pandeiro, joyful community singing", 98],
     ["Reggae Católico", "christian reggae, offbeat guitar, warm bass, peaceful praise", 78],
+    ["Funk Católico", "brazilian funk católico, christian baile funk, tamborzão beat, joyful praise, clean lyrics", 128],
+    ["Pagode Católico", "pagode, christian devotional, cavaquinho, pandeiro, banjo, joyful", 98],
     ["Infantil Católico", "children christian song, playful, simple melody, kids choir, hand claps", 108],
     ["Mariano Tradicional", "traditional marian hymn, gentle organ, tender devotional choir", 72],
     ["Natal Sacro", "christmas carol, sleigh bells, choir, warm orchestral, joyful nativity", 88],
@@ -156,11 +158,22 @@ const GENRES = {
     ["Maracatu", "maracatu, afro-brazilian drums, alfaia, pernambuco", 100], ["Axé", "axé, brazilian carnival, bahia, brass and percussion", 125],
     ["Brega", "brega, romantic brazilian, keyboard, nostalgic", 110], ["Tecnobrega", "tecnobrega, electronic brega, para, synths", 140],
     ["Carimbó", "carimbó, amazonian brazilian, curimbó drums, banjo, maracas", 120], ["Lambada", "lambada, brazilian dance, accordion, guitar, tropical", 125],
-    ["Vaneira / Gaúcho", "vaneira, southern brazilian gaucho music, accordion, acoustic", 125], ["Funk Carioca", "brazilian funk, baile funk, tamborzão beat", 130],
-    ["Funk Melody", "funk melody, romantic brazilian funk, smooth vocals", 125], ["Rap Nacional", "brazilian rap, portuguese hip hop, boom bap", 90],
-    ["Trap BR", "brazilian trap, 808 bass, hi-hats, melodic rap", 140], ["Rock Nacional", "brazilian rock, 80s brazilian rock band", 125],
+    ["Vaneira / Gaúcho", "vaneira, southern brazilian gaucho music, accordion, acoustic", 125],
+    ["Sertanejo Atual (Agronejo)", "modern sertanejo pop, agronejo, punchy programmed drums with accordion and acoustic guitar", 100], ["Pagonejo", "pagonejo, sertanejo meets pagode, cavaquinho, accordion, pandeiro", 104],
+    ["Rap Nacional", "brazilian rap, portuguese hip hop, boom bap", 90], ["Trap BR", "brazilian trap, 808 bass, hi-hats, melodic rap", 140], ["Rock Nacional", "brazilian rock, 80s brazilian rock band", 125],
     ["Reggae Nacional", "brazilian reggae, roots reggae, maranhão", 80], ["Gospel", "brazilian gospel, worship, powerful vocals, band", 85],
     ["Seresta", "seresta, brazilian serenade, nylon guitar, romantic nostalgic", 80], ["Jovem Guarda", "jovem guarda, brazilian 60s pop rock, organ, twang guitar", 125],
+  ],
+  Funk: [
+    ["Funk Atual", "brazilian funk atual, baile funk, tamborzão beat, heavy 808, catchy chant hook", 130],
+    ["Funk Carioca (Tamborzão)", "brazilian funk carioca, baile funk rio de janeiro, classic tamborzão drum pattern, atabaque percussion", 130],
+    ["Funk 150 BPM", "brazilian funk 150 bpm, fast baile funk, rapid tamborzão, atabaque, energetic", 150],
+    ["Funk Mandelão (SP)", "funk mandelão, são paulo brazilian funk, distorted heavy bass, minimal aggressive beat", 130],
+    ["Funk Automotivo", "funk automotivo, brazilian funk, repetitive hypnotic synth loop, booming bass", 130],
+    ["Funk Melody", "funk melody, romantic brazilian funk, melodic sung vocals, warm synth pads, tamborzão groove", 125],
+    ["Funk Consciente", "funk consciente, brazilian funk with a positive message, tamborzão beat, rap verses, melodic chorus", 128],
+    ["Brega Funk", "brega funk, recife brazilian funk, syncopated bouncy beat, synth stabs, catchy melodic hook", 160],
+    ["Trap Funk", "brazilian funk trap fusion, tamborzão percussion over 808 slides and trap hi-hats", 135],
   ],
   Pop: [
     ["Pop", "pop, catchy", 110], ["Balada", "pop ballad, emotional, piano", 72], ["Indie Pop", "indie pop, dreamy", 105], ["Dance Pop", "dance pop, upbeat", 122],
@@ -221,11 +234,16 @@ const MOODS = {
     ["Festivo", "festive, joyful celebration"], ["Alegre", "joyful, bright"], ["Penitencial", "penitential, humble, sorrowful"],
     ["Esperançoso", "hopeful, uplifting"], ["Reverente", "reverent, sacred"], ["Acolhedor", "warm, welcoming"],
     ["Missionário", "missionary, triumphant, sending forth"], ["Terno", "tender, gentle"], ["Glorioso", "glorious, triumphant"],
+    ["Confiante", "trusting, peaceful confidence"], ["Íntimo", "intimate, close, heartfelt"], ["Jubiloso", "jubilant, exultant, celebratory"],
+    ["Misericordioso", "merciful, compassionate, consoling"], ["Saudoso (exéquias)", "consoling, gentle grief, hopeful farewell"], ["Vibrante (jovens)", "vibrant, youthful, energetic praise"],
   ],
   livre: [
     ["Feliz", "happy, joyful"], ["Animado", "energetic, upbeat"], ["Romântico", "romantic, tender"], ["Emocionante", "emotional, moving"],
     ["Triste", "sad, melancholic"], ["Relaxante", "relaxing, calm"], ["Nostálgico", "nostalgic, bittersweet"], ["Épico", "epic, powerful"],
     ["Motivacional", "motivational, uplifting"], ["Festa", "party, celebratory"], ["Sonhador", "dreamy, ethereal"], ["Engraçado", "funny, playful"],
+    ["Dançante", "danceable, groovy, infectious rhythm"], ["Confiante", "confident, swagger, bold"], ["Saudade", "saudade, longing, heartfelt"],
+    ["Intenso", "intense, dramatic, powerful"], ["Sombrio", "dark, moody, mysterious"], ["Paz", "peaceful, serene, warm"],
+    ["Vitória", "victorious, triumphant, anthemic"], ["Verão", "summer vibe, sunny, carefree"], ["Apaixonado", "passionate, in love, warm"],
   ],
 };
 const TEMPOS = [["auto", "Auto", "do estilo"], ["slow", "Lento", "60–80"], ["mid", "Moderado", "85–105"], ["fast", "Animado", "110–130"], ["vfast", "Rápido", "135+"]];
@@ -240,11 +258,18 @@ const INSTRUMENTS = [
 const VOICE_TYPES = [
   ["Feminina", "female vocals"], ["Masculina", "male vocals"], ["Dueto", "male and female duet vocals"],
   ["Coral (SATB)", "SATB choir vocals, four-part harmony"], ["Solista + Assembleia", "solo cantor with congregation response, call and response"],
-  ["Coro infantil", "children's choir"], ["Coral feminino", "female choir"], ["Instrumental", "instrumental"],
+  ["Coro infantil", "children's choir"], ["Coral feminino", "female choir"],
+  ["Feminina + coro", "female lead vocal with backing choir harmonies"], ["Masculina + coro", "male lead vocal with backing choir harmonies"],
+  ["Dupla sertaneja", "brazilian sertanejo duo, two male voices singing in parallel thirds"], ["MC (funk)", "brazilian funk MC male lead vocal, rhythmic chant delivery"],
+  ["MC feminina (funk)", "brazilian funk MC female lead vocal, rhythmic chant delivery"], ["Rapper", "rapper lead vocal, rhythmic flow"],
+  ["Instrumental", "instrumental"],
 ];
 const VOICE_STYLES = [
   ["Suave", "soft vocals"], ["Potente", "powerful vocals"], ["Lírica", "classical operatic vocals"], ["Emotiva", "emotional expressive vocals"],
   ["Aguda", "high-pitched vocals"], ["Grave", "deep low vocals"], ["Sussurrada", "breathy vocals"], ["Rouca", "raspy vocals"], ["Falsete", "falsetto"],
+  ["Limpa e afinada", "clean precise pitch, polished studio vocal"], ["Jovem", "young bright voice"], ["Madura", "mature warm rich voice"],
+  ["Soul / Gospel", "soulful gospel runs and melisma"], ["Melódica", "melodic sung vocals, smooth legato"], ["Rítmica (flow)", "rhythmic percussive vocal flow"],
+  ["Vibrato", "rich natural vibrato"], ["Doce", "sweet gentle tone"], ["Sertaneja", "brazilian sertanejo vocal style, nasal twang, emotional"],
 ];
 const KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const IDEAS = {
@@ -4881,7 +4906,7 @@ function songQuality(song) {
   const items = [];
   if (sp.pronunciation != null) {
     const p = sp.pronunciation;
-    items.push({ k: "pron", label: "Pronúncia", value: `${p}% entendida`, score: p >= 92 ? 10 : p >= 85 ? 8 : p >= 75 ? 6 : 4, w: 3 });
+    items.push({ k: "pron", label: "Pronúncia", value: `${p}% entendida`, score: p >= 95 ? 10 : p >= 88 ? 8 : p >= 75 ? 6 : 4, w: 3 });
   } else items.push({ k: "pron", label: "Pronúncia", value: "ainda não conferida", score: null, w: 0 });
   items.push({ k: "fit", label: "Letra no tempo", value: rate <= 2.6 ? "folgada" : rate <= 3.1 ? "justa" : "apertada (atropela)", score: rate <= 2.6 ? 10 : rate <= 3.1 ? 7.5 : 4.5, w: 2 });
   items.push({ k: "vol", label: "Volume de streaming", value: sp.mastered ? "masterizada" : "sem masterizar", score: sp.mastered ? 10 : 6, w: 1 });

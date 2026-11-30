@@ -113,7 +113,10 @@ function ffmpeg(args, timeoutMs = 5 * 60 * 1000, onTime) {
     p.on("close", (code) => {
       clearTimeout(t);
       if (killed) return reject(new Error("a montagem demorou demais e foi cancelada"));
-      code === 0 ? resolve() : reject(new Error(stderr.trim() || `ffmpeg saiu com código ${code}`));
+      // avisos de fontes (Fontconfig) não são o erro: mostra as linhas que importam
+      const real = stderr.split("\n").filter((l) => l.trim() && !/fontconfig|fonctconfig/i.test(l));
+      const key = real.filter((l) => /invalid|error|failed|no such|cannot|unable/i.test(l)).slice(0, 3);
+      code === 0 ? resolve() : reject(new Error((key.length ? key : real.slice(-3)).join(" · ").trim() || `ffmpeg saiu com código ${code}`));
     });
   });
 }
@@ -328,11 +331,11 @@ export function registerStudio(app, { loadSongs, updateSongs, SONGS_DIR, jobs, H
         // a cena (5 s) é levemente desacelerada para preencher o tempo; se faltar, segura o último quadro
         const slow = Math.min(1.6, Math.max(1, D / 5.04));
         inputs.push("-i", clip);
-        filters.push(`[${k}:v]setpts=${slow.toFixed(3)}*PTS,${base},fps=${FPS},tpad=stop_mode=clone:stop_duration=${Math.ceil(D)},trim=duration=${D.toFixed(2)},setpts=PTS-STARTPTS,format=yuv420p[s${i}]`);
+        filters.push(`[${k}:v]setpts=${slow.toFixed(3)}*PTS,${base},fps=${FPS},tpad=stop_mode=clone:stop_duration=${Math.ceil(D)},trim=duration=${D.toFixed(2)},setpts=PTS-STARTPTS,fps=${FPS},settb=1/${FPS},format=yuv420p[s${i}]`);
       } else {
         // sem animação: aproximação lenta na imagem (movimento de câmera)
         inputs.push("-loop", "1", "-framerate", String(FPS), "-t", D.toFixed(2), "-i", img);
-        filters.push(`[${k}:v]scale=${Math.round(OW * 1.18)}:${Math.round(OH * 1.18)}:force_original_aspect_ratio=increase,crop=${OW}:${OH}:x='(iw-ow)/2*(1-0.6*t/${D.toFixed(2)})':y='(ih-oh)/2',setsar=1,fps=${FPS},trim=duration=${D.toFixed(2)},setpts=PTS-STARTPTS,format=yuv420p[s${i}]`);
+        filters.push(`[${k}:v]scale=${Math.round(OW * 1.18)}:${Math.round(OH * 1.18)}:force_original_aspect_ratio=increase,crop=${OW}:${OH}:x='(iw-ow)/2*(1-0.6*t/${D.toFixed(2)})':y='(ih-oh)/2',setsar=1,fps=${FPS},trim=duration=${D.toFixed(2)},setpts=PTS-STARTPTS,fps=${FPS},settb=1/${FPS},format=yuv420p[s${i}]`);
       }
       k++;
     });

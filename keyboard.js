@@ -110,6 +110,9 @@ export const styleLabel = (s) => (s ? `${String(s.n).padStart(3, "0")} ${s.name}
 // Escolha automática: o estilo do teclado que mais combina com o gênero, o andamento e a forma
 const RULES = [
   [/bossa/i, 73], [/forr[óo]|bai[ãa]o|xote/i, 74], [/sertanej|moda de viola|caipira/i, 75], [/samba|pagode/i, 72],
+  // funk brasileiro: o tamborzão tem a mesma síncope 3-3-2 do dembow (o teclado não tem estilo de funk)
+  [/brazilian funk|baile funk|tamborz|brega funk|mandel[ãa]o|funk (carioca|melody|150|automotivo|consciente|gospel|cat[óo]lico|atual)/i, 79],
+  [/piseiro|tecnobrega|forr[óo] eletr/i, 74], [/arrocha/i, 25], [/trap|drill/i, 41], [/slap bass|wah guitar/i, 13],
   [/reggaeton/i, 79], [/reggae/i, 83], [/salsa/i, 81], [/cumbia/i, 106], [/tango/i, 89], [/bolero|rumba/i, 93], [/cha.?cha/i, 92], [/mambo/i, 80],
   [/marcha|march/i, 95], [/polca|polka/i, 98], [/valsa|waltz/i, 136], [/country|bluegrass/i, 68],
   [/soul|gospel|black/i, 60], [/blues/i, 59], [/rock'?n'?roll|rock and roll/i, 65], [/hard rock|metal/i, 10], [/rock/i, 12],
